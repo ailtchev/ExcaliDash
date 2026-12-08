@@ -16,6 +16,7 @@ import {
   MonitorSpeaker,
   Presentation,
   Square,
+  Crosshair,
   Sparkles,
   X,
 } from "lucide-react";
@@ -30,6 +31,8 @@ import {
   type ToViewMessage,
   type ViewCommand,
 } from "./presenterChannel";
+import { toSlidePoint } from "./laser";
+import { LaserLayer, type LaserLayerHandle } from "./LaserLayer";
 import { getStartIndex, keyToCommand, navigate } from "./presenterNav";
 import {
   startPresentation,
@@ -212,6 +215,8 @@ const PresenterOverlay: React.FC<{
   const nextSlide = shownIndex + 1 < total ? visible[shownIndex + 1] : null;
 
   const [black, setBlack] = useState(false);
+  // Laser pointer, shared with the presenter view (L in either window).
+  const [laser, setLaser] = useState(false);
   const [fade, setFade] = useState(readFade);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isFullscreenState, setIsFullscreen] = useState(false);
@@ -238,6 +243,7 @@ const PresenterOverlay: React.FC<{
   const channelRef = useRef<BroadcastChannel | null>(null);
   const commandRef = useRef<(command: ViewCommand) => void>(() => {});
   const hintShownRef = useRef(false);
+  const laserRef = useRef<LaserLayerHandle>(null);
   const viewWindowRef = useRef<Window | null>(null);
 
   const keyOf = (frameId: string) =>
@@ -376,6 +382,14 @@ const PresenterOverlay: React.FC<{
     });
   };
 
+  const toggleLaser = () => setLaser((value) => !value);
+
+  /** The slide's on-screen rectangle (the inline SVG sized to the frame). */
+  const getSlideRect = () =>
+    overlayRef.current
+      ?.querySelector(".excalidash-presenter-slide > svg")
+      ?.getBoundingClientRect() ?? null;
+
   // Commands from the presenter view; latest closures via a ref.
   useEffect(() => {
     commandRef.current = (command) => {
@@ -383,6 +397,7 @@ const PresenterOverlay: React.FC<{
       else if (command === "black") setBlack((value) => !value);
       else if (command === "timerToggle") toggleTimer();
       else if (command === "timerReset") setTimer(startTimer(Date.now()));
+      else if (command === "laserToggle") toggleLaser();
       else go(command);
     };
   });
@@ -401,6 +416,10 @@ const PresenterOverlay: React.FC<{
         setViewHellos((count) => count + 1);
       } else if (message.type === "bye") {
         setViewConnected(false);
+      } else if (message.type === "laser") {
+        // Drawn only while the laser is on (the layer exists only then).
+        if (message.point) laserRef.current?.move(message.point);
+        else laserRef.current?.leave();
       } else {
         commandRef.current(message.command);
       }
@@ -416,6 +435,7 @@ const PresenterOverlay: React.FC<{
     index: shownIndex,
     total,
     black,
+    laser,
     audienceFullscreen: isFullscreenState,
     langCode,
     timer,
@@ -506,6 +526,7 @@ const PresenterOverlay: React.FC<{
       else if (command === "black") setBlack((value) => !value);
       else if (command === "fullscreen") toggleFullscreen();
       else if (command === "presenterView") openPresenterView();
+      else if (command === "laser") toggleLaser();
       else go(command);
     };
     window.addEventListener("keydown", onKey, true);
@@ -543,8 +564,17 @@ const PresenterOverlay: React.FC<{
       className={clsx(
         "excalidash-presenter",
         !controlsVisible && "excalidash-presenter--idle",
+        laser && "excalidash-presenter--laser",
       )}
-      onMouseMove={showControls}
+      onMouseMove={(event) => {
+        showControls();
+        if (!laser) return;
+        const rect = getSlideRect();
+        const point = rect && toSlidePoint(event.clientX, event.clientY, rect);
+        if (point) laserRef.current?.move(point);
+        else laserRef.current?.leave();
+      }}
+      onMouseLeave={() => laserRef.current?.leave()}
       onClick={() => go("next")}
     >
       <div className="excalidash-presenter-stage">
@@ -572,6 +602,9 @@ const PresenterOverlay: React.FC<{
       {message ? (
         <p className="excalidash-presenter-message">{message}</p>
       ) : null}
+      {laser && !black ? (
+        <LaserLayer ref={laserRef} getSlideRect={getSlideRect} />
+      ) : null}
       {black ? <div className="excalidash-presenter-black" /> : null}
       <div
         className="excalidash-presenter-controls"
@@ -596,6 +629,9 @@ const PresenterOverlay: React.FC<{
           onClick={() => setBlack((value) => !value)}
         >
           <Square size={18} />
+        </ControlButton>
+        <ControlButton title={t("laser")} pressed={laser} onClick={toggleLaser}>
+          <Crosshair size={18} />
         </ControlButton>
         <ControlButton title={t("fullscreen")} onClick={toggleFullscreen}>
           {isFullscreenState ? <Minimize size={18} /> : <Maximize size={18} />}

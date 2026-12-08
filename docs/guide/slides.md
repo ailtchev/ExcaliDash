@@ -33,15 +33,16 @@ Select **Present** in the Slides panel, or **Present** in the main menu, to star
 | <kbd>B</kbd>                                                      | Black screen            |
 | <kbd>F</kbd>                                                      | Toggle full screen      |
 | <kbd>P</kbd>                                                      | Open the presenter view |
+| <kbd>L</kbd>                                                      | Laser pointer on/off    |
 | <kbd>Esc</kbd>                                                    | End the presentation    |
 
-Presentation clickers that send <kbd>Page Up</kbd> / <kbd>Page Down</kbd> work out of the box. Slides use a 16:9 stage; each frame is fitted and centred on the drawing background, in light or dark theme. A short fade between slides can be enabled from the toolbar at the bottom of the screen.
+Presentation clickers that send <kbd>Page Up</kbd> / <kbd>Page Down</kbd> work out of the box. Slides use a 16:9 stage; each frame is fitted and centred on the drawing background, in light or dark theme. A short fade between slides can be enabled from the toolbar at the bottom of the screen. Press <kbd>L</kbd> (or select the crosshair icon) to turn the mouse into a red laser dot with a short fading trail.
 
 <ThemeScreenshot light="/images/screenshots/slides-present-light.png" dark="/images/screenshots/slides-present.png" alt="Full-screen slide with the presentation toolbar" />
 
 ## Presenter view
 
-Press <kbd>P</kbd> during a presentation, or select the presenter icon next to the full-screen toggle, to open the presenter view in a separate window. It shows the current and next slide, your speaker notes (with adjustable text size), an elapsed timer you can pause and restart, and the clock. Navigating in either window moves both.
+Press <kbd>P</kbd> during a presentation, or select the presenter icon next to the full-screen toggle, to open the presenter view in a separate window. It shows the current and next slide, your speaker notes (with adjustable text size), an elapsed timer you can pause and restart, and the clock. Navigating in either window moves both. With the laser on, point at the current slide in the presenter view and the dot appears at the same spot on the audience screen, so you can point without looking at the projector.
 
 <ThemeScreenshot light="/images/screenshots/slides-presenter-view-light.png" dark="/images/screenshots/slides-presenter-view.png" alt="Presenter view with current and next slide, speaker notes, and timer" />
 

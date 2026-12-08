@@ -73,6 +73,8 @@ const en = {
   exportedPdf: "PDF with {count} slides downloaded.",
   exportedPptx: "PowerPoint file with {count} slides downloaded.",
   exportFailed: "Export failed. See the browser console for details.",
+  laser: "Laser pointer (L)",
+  laserOn: "Laser on: point at the current slide",
   readOnly: "Read-only: slide order and notes cannot be changed.",
   resize: "Drag to resize the panel (double-click to reset)",
 };

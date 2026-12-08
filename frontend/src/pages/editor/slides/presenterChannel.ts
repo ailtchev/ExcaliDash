@@ -4,6 +4,7 @@
  * separate page that renders what it receives and sends commands back.
  * Parsing is defensive: anything malformed is ignored. Pure, unit-tested.
  */
+import { isSlidePoint, type SlidePoint } from "./laser";
 import type { TimerState } from "./presenterTimer";
 
 export const PRESENTER_VIEW_PATH = "/presenter-view";
@@ -30,6 +31,8 @@ export type PresenterState = {
   index: number;
   total: number;
   black: boolean;
+  /** Laser pointer on (shared by both windows). */
+  laser: boolean;
   audienceFullscreen: boolean;
   langCode: string;
   timer: TimerState;
@@ -45,7 +48,8 @@ export type ViewCommand =
   | "black"
   | "end"
   | "timerToggle"
-  | "timerReset";
+  | "timerReset"
+  | "laserToggle";
 
 /** Slideshow -> presenter view. */
 export type ToViewMessage =
@@ -57,7 +61,9 @@ export type ToViewMessage =
 export type ToShowMessage =
   | { type: "hello" }
   | { type: "bye" }
-  | { type: "command"; command: ViewCommand };
+  | { type: "command"; command: ViewCommand }
+  /** Laser position on the current slide (fractions), null = off the slide. */
+  | { type: "laser"; point: SlidePoint | null };
 
 const VIEW_COMMANDS: readonly ViewCommand[] = [
   "next",
@@ -68,6 +74,7 @@ const VIEW_COMMANDS: readonly ViewCommand[] = [
   "end",
   "timerToggle",
   "timerReset",
+  "laserToggle",
 ];
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -114,6 +121,7 @@ const parseState = (value: unknown): PresenterState | null => {
     !isFiniteNumber(value.index) ||
     !isFiniteNumber(value.total) ||
     typeof value.black !== "boolean" ||
+    typeof value.laser !== "boolean" ||
     typeof value.audienceFullscreen !== "boolean" ||
     typeof value.langCode !== "string" ||
     !timer ||
@@ -126,6 +134,7 @@ const parseState = (value: unknown): PresenterState | null => {
     index: value.index,
     total: value.total,
     black: value.black,
+    laser: value.laser,
     audienceFullscreen: value.audienceFullscreen,
     langCode: value.langCode,
     timer,
@@ -156,6 +165,12 @@ export const parseToViewMessage = (data: unknown): ToViewMessage | null => {
 export const parseToShowMessage = (data: unknown): ToShowMessage | null => {
   if (!isObject(data)) return null;
   if (data.type === "hello" || data.type === "bye") return { type: data.type };
+  if (data.type === "laser") {
+    if (data.point === null) return { type: "laser", point: null };
+    return isSlidePoint(data.point)
+      ? { type: "laser", point: { x: data.point.x, y: data.point.y } }
+      : null;
+  }
   if (
     data.type === "command" &&
     typeof data.command === "string" &&

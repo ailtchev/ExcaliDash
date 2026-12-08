@@ -13,7 +13,8 @@ export type PresenterCommand =
   | "black"
   | "exit"
   | "fullscreen"
-  | "presenterView";
+  | "presenterView"
+  | "laser";
 
 const KEY_COMMANDS: Record<string, PresenterCommand> = {
   ArrowRight: "next",
@@ -37,6 +38,8 @@ const KEY_COMMANDS: Record<string, PresenterCommand> = {
   F: "fullscreen",
   p: "presenterView",
   P: "presenterView",
+  l: "laser",
+  L: "laser",
 };
 
 /**

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   channelName,
   parseToViewMessage,
@@ -6,6 +6,7 @@ import {
   type ToShowMessage,
   type ViewCommand,
 } from "./presenterChannel";
+import type { SlidePoint } from "./laser";
 import { keyToCommand } from "./presenterNav";
 import { PresenterView } from "./PresenterView";
 import { translateSlides, type SlidesStringKey } from "./slidesI18n";
@@ -78,6 +79,21 @@ export const PresenterViewPage: React.FC = () => {
   const send = (command: ViewCommand) =>
     channel?.postMessage({ type: "command", command } satisfies ToShowMessage);
 
+  // Laser positions: at most one message per animation frame.
+  const laserPendingRef = useRef<SlidePoint | null>(null);
+  const laserFrameRef = useRef(0);
+  const sendLaser = (point: SlidePoint | null) => {
+    laserPendingRef.current = point;
+    if (laserFrameRef.current) return;
+    laserFrameRef.current = requestAnimationFrame(() => {
+      laserFrameRef.current = 0;
+      channel?.postMessage({
+        type: "laser",
+        point: laserPendingRef.current,
+      } satisfies ToShowMessage);
+    });
+  };
+
   useEffect(() => {
     document.title = translateSlides(langCode, "presenterViewTitle");
   }, [langCode]);
@@ -94,6 +110,7 @@ export const PresenterViewPage: React.FC = () => {
         last: "last",
         black: "black",
         exit: "end",
+        laser: "laserToggle",
       };
       const viewCommand = map[command];
       if (!viewCommand) return;
@@ -148,6 +165,9 @@ export const PresenterViewPage: React.FC = () => {
       onPrev={() => send("prev")}
       onNext={() => send("next")}
       onBlack={() => send("black")}
+      laser={state.laser}
+      onLaserToggle={() => send("laserToggle")}
+      onLaserMove={sendLaser}
       onEnd={() => send("end")}
       audienceFullscreen={state.audienceFullscreen}
     />

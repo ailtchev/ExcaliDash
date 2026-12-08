@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
+  Crosshair,
   Minus,
   Pause,
   Play,
@@ -11,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import clsx from "clsx";
+import { containedRect, toSlidePoint, type SlidePoint } from "./laser";
 import type { FrameLike, Slide } from "./slideModel";
 import { elapsedMs, formatDuration, type TimerState } from "./presenterTimer";
 import type { SlidesStringKey } from "./slidesI18n";
@@ -58,6 +60,11 @@ export type PresenterViewProps = {
   onPrev: () => void;
   onNext: () => void;
   onBlack: () => void;
+  /** Laser pointer on (shared with the slideshow). */
+  laser: boolean;
+  onLaserToggle: () => void;
+  /** Pointer over the current slide while the laser is on (null = left it). */
+  onLaserMove: (point: SlidePoint | null) => void;
   onEnd: () => void;
   /** Whether the slides window is full screen (it can only be made full
    * screen by a click or key press in that window). */
@@ -85,6 +92,9 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
   onPrev,
   onNext,
   onBlack,
+  laser,
+  onLaserToggle,
+  onLaserMove,
   onEnd,
   audienceFullscreen,
 }) => {
@@ -174,7 +184,13 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
             renderingText={t("rendering")}
             failedText={t("renderFailed")}
             highlight
+            onLaserMove={laser ? onLaserMove : undefined}
           />
+          {laser ? (
+            <p className="text-sm text-red-400" role="status">
+              {t("laserOn")}
+            </p>
+          ) : null}
         </section>
         <section className="flex min-h-0 flex-col gap-2">
           <h2 className="text-sm uppercase tracking-wide text-neutral-400">
@@ -234,6 +250,9 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
         <ViewButton title={t("black")} onClick={onBlack} pressed={black}>
           <Square size={18} />
         </ViewButton>
+        <ViewButton title={t("laser")} onClick={onLaserToggle} pressed={laser}>
+          <Crosshair size={18} />
+        </ViewButton>
       </footer>
     </div>
   );
@@ -246,7 +265,16 @@ const SlideImage: React.FC<{
   renderingText: string;
   failedText: string;
   highlight?: boolean;
-}> = ({ image, emptyText, renderingText, failedText, highlight }) => (
+  /** Laser on: report the pointer as a slide fraction (null = off the slide). */
+  onLaserMove?: (point: SlidePoint | null) => void;
+}> = ({
+  image,
+  emptyText,
+  renderingText,
+  failedText,
+  highlight,
+  onLaserMove,
+}) => (
   <div
     className={clsx(
       "flex aspect-video max-h-full w-full items-center justify-center overflow-hidden rounded-lg bg-black",
@@ -257,8 +285,26 @@ const SlideImage: React.FC<{
       <img
         src={image}
         alt=""
-        className="max-h-full max-w-full object-contain"
+        className={clsx(
+          "max-h-full max-w-full object-contain",
+          onLaserMove && "cursor-crosshair",
+        )}
         draggable={false}
+        onPointerMove={
+          onLaserMove
+            ? (event) => {
+                const img = event.currentTarget;
+                const box = img.getBoundingClientRect();
+                // Only the drawn image counts, not object-fit letterboxing.
+                const slide = containedRect(box, {
+                  width: img.naturalWidth,
+                  height: img.naturalHeight,
+                });
+                onLaserMove(toSlidePoint(event.clientX, event.clientY, slide));
+              }
+            : undefined
+        }
+        onPointerLeave={onLaserMove ? () => onLaserMove(null) : undefined}
       />
     ) : (
       <span className="text-sm text-neutral-500">

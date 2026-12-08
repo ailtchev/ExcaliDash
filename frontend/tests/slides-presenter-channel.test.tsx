@@ -11,6 +11,7 @@ const state: PresenterState = {
   index: 1,
   total: 4,
   black: false,
+  laser: true,
   audienceFullscreen: true,
   langCode: "en",
   timer: { startedAt: 1000, pausedAt: null, pausedTotal: 0 },
@@ -84,6 +85,32 @@ describe("presenter channel messages", () => {
     ).toBeNull();
     expect(parseToShowMessage({ type: "ended" })).toBeNull();
     expect(parseToViewMessage({ type: "ended" })).toEqual({ type: "ended" });
+  });
+
+  it("accepts laser positions only as slide fractions", () => {
+    expect(
+      parseToShowMessage({ type: "laser", point: { x: 0.2, y: 0.8 } }),
+    ).toEqual({
+      type: "laser",
+      point: { x: 0.2, y: 0.8 },
+    });
+    expect(parseToShowMessage({ type: "laser", point: null })).toEqual({
+      type: "laser",
+      point: null,
+    });
+    expect(
+      parseToShowMessage({ type: "laser", point: { x: 2, y: 0 } }),
+    ).toBeNull();
+    expect(parseToShowMessage({ type: "laser" })).toBeNull();
+    expect(
+      parseToShowMessage({ type: "command", command: "laserToggle" }),
+    ).toEqual({
+      type: "command",
+      command: "laserToggle",
+    });
+    expect(
+      parseToViewMessage({ type: "state", state: { ...state, laser: "yes" } }),
+    ).toBeNull();
   });
 
   it("builds a per-session channel and URL", () => {

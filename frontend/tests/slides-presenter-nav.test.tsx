@@ -27,6 +27,8 @@ describe("presenter keys", () => {
     expect(keyToCommand({ key: "f" })).toBe("fullscreen");
     expect(keyToCommand({ key: "p" })).toBe("presenterView");
     expect(keyToCommand({ key: "P" })).toBe("presenterView");
+    expect(keyToCommand({ key: "l" })).toBe("laser");
+    expect(keyToCommand({ key: "L" })).toBe("laser");
     expect(keyToCommand({ key: "x" })).toBeNull();
   });
 

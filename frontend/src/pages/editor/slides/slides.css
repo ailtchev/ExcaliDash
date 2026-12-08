@@ -221,3 +221,16 @@
 .excalidash-presenter-notice--info {
   background: rgba(67, 56, 202, 0.92);
 }
+
+/* Laser pointer: canvas over the slideshow, below the toolbar. */
+.excalidash-presenter-laser {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.excalidash-presenter--laser .excalidash-presenter-stage {
+  cursor: none;
+}
