@@ -234,3 +234,10 @@
 .excalidash-presenter--laser .excalidash-presenter-stage {
   cursor: none;
 }
+
+/* Excalidraw sets white-space: nowrap on its textareas; let speaker notes wrap. */
+.excalidraw textarea.excalidash-slides-notes:not(.excalidraw-wysiwyg) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+}
